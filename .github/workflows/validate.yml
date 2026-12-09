@@ -3,25 +3,7 @@ name: Validate
 on:
   push:
     branches: [main]
-    paths:
-      - "index.html"
-      - "src/**"
-      - "assets/**"
-      - "vendor/**"
-      - "tests/**"
-      - "scripts/**"
-      - "**/*.md"
-      - ".github/workflows/validate.yml"
   pull_request:
-    paths:
-      - "index.html"
-      - "src/**"
-      - "assets/**"
-      - "vendor/**"
-      - "tests/**"
-      - "scripts/**"
-      - "**/*.md"
-      - ".github/workflows/validate.yml"
   workflow_dispatch:
 
 permissions:
@@ -80,62 +62,43 @@ jobs:
       - name: Project structure
         run: node scripts/validate-structure.mjs
 
-      - name: Gameplay contract tests
-        run: node tests/contracts.mjs
+      - name: Gameplay contracts and scenarios with coverage
+        run: |
+          mkdir -p "$RUNNER_TEMP/zeter-coverage"
+          npm --ignore-scripts exec --yes --package=c8@12.0.0 -- c8 --all --include "src/**/*.js" \
+            --reporter json-summary --reporter text-summary --report-dir "$RUNNER_TEMP/zeter-coverage" --temp-directory "$RUNNER_TEMP/zeter-v8" \
+            node --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout \
+            --test-reporter=junit --test-reporter-destination="$RUNNER_TEMP/zeter-coverage/junit.xml" \
+            tests/contracts.mjs \
+            tests/drift-mastery.mjs \
+            tests/slipstream.mjs \
+            tests/pilot-tutorial.mjs \
+            tests/race-contracts.mjs \
+            tests/sector-timing.mjs \
+            tests/lap-ghost.mjs \
+            tests/threat-feedback.mjs \
+            tests/defense-pulse.mjs \
+            tests/overtake-events.mjs \
+            tests/frame-quality.mjs \
+            tests/scenarios.mjs \
+            tests/opponent-tactics.mjs \
+            tests/opponent-combat.mjs \
+            tests/combat-effects.mjs \
+            tests/audio-system.mjs \
+            tests/garage.mjs \
+            tests/championship.mjs \
+            tests/approved-features.mjs
+          node -e 'const {total} = require(process.argv[1]); if (!(total.lines.covered > 0)) throw new Error("Missing source coverage");' "$RUNNER_TEMP/zeter-coverage/coverage-summary.json"
+          test -s "$RUNNER_TEMP/zeter-coverage/junit.xml"
 
-      - name: Drift mastery and fair scoring regression
-        run: node tests/drift-mastery.mjs
-
-      - name: Slipstream tactical nitro and anti-farming
-        run: node tests/slipstream.mjs
-
-      - name: Pilot onboarding and controls regressions
-        run: node tests/pilot-tutorial.mjs
-
-      - name: Race contracts and useful pickup contracts
-        run: node tests/race-contracts.mjs
-
-      - name: Sector timing and best-split regression
-        run: node tests/sector-timing.mjs
-
-      - name: Ghost best-lap timeline, rendering and valid record contract
-        run: node tests/lap-ghost.mjs
-
-      - name: Directional combat threat and damage bearing contracts
-        run: node tests/threat-feedback.mjs
-
-      - name: Precision pulse reward and incoming rocket cue contracts
-        run: node tests/defense-pulse.mjs
-
-      - name: Clean overtake scoring and anti-farming regression
-        run: node tests/overtake-events.mjs
-
-      - name: Frame-rate and adaptive-quality regression
-        run: node tests/frame-quality.mjs
-
-      - name: Deterministic replay scenarios
-        run: node tests/scenarios.mjs
-
-      - name: Opponent tactical scenarios
-        run: node tests/opponent-tactics.mjs
-
-      - name: Opponent combat scenarios
-        run: node tests/opponent-combat.mjs
-
-      - name: Combat collision contracts
-        run: node tests/combat-effects.mjs
-
-      - name: Audio lifecycle contracts
-        run: node tests/audio-system.mjs
-
-      - name: Garage profile and runtime contracts
-        run: node tests/garage.mjs
-
-      - name: Championship progression contracts
-        run: node tests/championship.mjs
-
-      - name: Approved accessibility, records, checkpoint and collision contracts
-        run: node tests/approved-features.mjs
+      - name: Upload source coverage
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: zeter-coverage
+          path: |
+            ${{ runner.temp }}/zeter-coverage/coverage-summary.json
+            ${{ runner.temp }}/zeter-coverage/junit.xml
+          if-no-files-found: error
 
       - name: Browser boot smoke
         shell: bash

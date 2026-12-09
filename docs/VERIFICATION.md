@@ -194,7 +194,7 @@ node tests/browser-smoke.mjs --deep --extended --approved --perf --stress
 
 ## CI и его ограничения
 
-Workflow запускается на push в `main`, pull request по указанным path filters и вручную через `workflow_dispatch`. В фильтрах есть `index.html`, `src/**`, `assets/**`, `vendor/**`, `tests/**`, `scripts/**`, `**/*.md` и сам workflow. Изменение Markdown-файлов теперь запускает CI. Шаг `Markdown local links and negative controls` запускает `scripts/check-docs.mjs --self-test`; внешние адреса не запрашиваются, HTML-ссылки и все разновидности Markdown-разметки не охвачены.
+Workflow запускается на каждый push в `main`, pull request и вручную через `workflow_dispatch`. Артефакт `zeter-coverage` содержит `coverage-summary.json` для `src/**/*.js` и `junit.xml` из того же Node-прогона. Браузерные результаты и выполнение изолированных фрагментов кода не входят в проценты покрытия. Шаг `Markdown local links and negative controls` запускает `scripts/check-docs.mjs --self-test`; внешние адреса не запрашиваются, HTML-ссылки и все разновидности Markdown-разметки не охвачены.
 
 Browser smoke запускает локальный Python HTTP-сервер и Chrome с настройками Linux CI, затем ищет boot marker в DOM. Не переносите runner-specific flags как рекомендуемые Windows-настройки. `ready` ставится в конце bootstrap до первого запланированного игрового кадра; outer catch выставляет `error`. Если локальный файл и оба CDN недоступны, запуск завершается ошибкой, а стартовое меню показывает сообщение. При отказе двух CDN и наличии локальной библиотеки игра должна загрузиться.
 
